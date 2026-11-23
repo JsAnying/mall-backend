@@ -29,6 +29,9 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 商品业务实现类，包含闲置发布、在售分页筛选与详情可见性控制。
+ */
 @Service
 public class GoodsServiceImpl implements GoodsService {
 
@@ -47,6 +50,12 @@ public class GoodsServiceImpl implements GoodsService {
     @Resource
     private UploadedImageMapper uploadedImageMapper;
 
+    /**
+     * 发布闲置商品：
+     * 1. 校验卖家身份及分类/类型启用状态；
+     * 2. 校验图片列表无重复，且全部属于当前卖家本人已上传的 {@code GOODS} 用途图片；
+     * 3. 在同一事务内写入 {@code goods} 主表与 {@code goods_images} 顺序关联表。
+     */
     @Override
     @Transactional
     public GoodsDetailDTO createGoods(GoodsCreateRequestDTO request, String username) {

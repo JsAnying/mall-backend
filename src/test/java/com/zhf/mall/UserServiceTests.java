@@ -64,7 +64,7 @@ class UserServiceTests {
 
     @Test
     void existingUsernameStopsBeforeEncodingOrInserting() {
-        when(mapper.selectOne(any(Wrapper.class))).thenReturn(new User());
+        when(mapper.selectOne(org.mockito.ArgumentMatchers.<Wrapper<User>>any())).thenReturn(new User());
         assertThatThrownBy(() -> service.register(new UserRegisterCommandDTO("test_user", "example123")))
                 .isInstanceOf(BusinessException.class);
         verify(mapper, never()).insert(any(User.class));

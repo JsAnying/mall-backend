@@ -22,27 +22,28 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import java.sql.Timestamp;
 import java.util.Date;
-import java.time.ZoneOffset;
-import java.sql.Timestamp;
 import java.time.Instant;
 
 
-/** 用户注册业务，依次完成校验、查重、密码哈希和持久化。 */
+/**
+ * 用户认证业务实现类，负责用户注册（校验、查重、BCrypt 哈希、唯一约束兜底）、
+ * 登录验证与 JWT 签发、以及基于 {@code revoked_token} 表的登出令牌撤销。
+ */
 @Service
 public class UserServiceImpl implements UserService {
 
+    /** 数据库用户名唯一索引名称，用于在并发插入冲突时识别用户名重复。 */
     private static final String USERNAME_UNIQUE_CONSTRAINT = "uk_user_username";
 
     @Resource
-    private UserMapper userMapper; // 用户Mapper
-
+    private UserMapper userMapper;
 
     @Resource
-    private ValidationUtil validationUtil; //  校验工具
-    @Resource
-    private JdbcTemplate jdbcTemplate; // 数据库操作工具
+    private ValidationUtil validationUtil;
 
-    // 密码加密器
+    @Resource
+    private JdbcTemplate jdbcTemplate;
+
     @Resource
     private PasswordEncoder passwordEncoder;
 
@@ -83,10 +84,10 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * 用户登录，不直接返回数据库实体或签发登录令牌。
+     * 用户登录，校验输入格式与账号密码后签发 JWT 访问令牌。
      *
      * @param command 登录参数
-     * @return 登录用户的公开资料
+     * @return 登录令牌与用户公开资料
      */
     @Override
     @Transactional

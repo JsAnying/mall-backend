@@ -30,10 +30,16 @@ import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.UUID;
 
+/**
+ * 通用图片上传与读取业务实现类。
+ * 通过 ImageIO 解码真实像素防范伪造扩展名/畸形图片攻击，并利用事务同步回调保证文件与数据库记录的一致性。
+ */
 @Service
 public class ImageUploadServiceImpl implements ImageUploadService {
     private static final Logger log = LoggerFactory.getLogger(ImageUploadServiceImpl.class);
+    /** 单张图片最大字节数：5MB。 */
     private static final long MAX_BYTES = 5L * 1024 * 1024;
+    /** 单张图片最大总像素数：2400 万像素，防止高压缩比解压炸弹导致内存溢出。 */
     private static final long MAX_PIXELS = 24_000_000;
     private final UploadedImageMapper images;
     private final UserMapper users;

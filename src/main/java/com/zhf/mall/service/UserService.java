@@ -5,7 +5,9 @@ import com.zhf.mall.dto.response.UserLoginResponseDTO;
 import com.zhf.mall.dto.response.UserRegisterResponseDTO;
 import jakarta.validation.Valid;
 
-/** 用户业务接口，当前只实现注册。 */
+/**
+ * 用户认证业务接口，负责用户注册、登录签发令牌及登出撤销令牌。
+ */
 public interface UserService {
 
     /**
@@ -17,17 +19,17 @@ public interface UserService {
     UserRegisterResponseDTO register(UserRegisterCommandDTO command);
 
     /**
-     * 用户登录，不直接返回数据库实体或签发登录令牌。
+     * 用户登录，校验账号与密码后签发 JWT 访问令牌并返回公开资料。
      *
      * @param command 登录参数
-     * @return 登录用户的公开资料
+     * @return 访问令牌与登录用户的公开资料
      */
     UserLoginResponseDTO login(@Valid UserRegisterCommandDTO command);
 
     /**
-     * 用户登出。
+     * 用户登出，将当前令牌 ID 写入撤销表使其立即失效。
      *
-     * @param tokenId 已验证的令牌编号
+     * @param tokenId   已验证的令牌编号（jti）
      * @param expiresAt 令牌过期时间
      */
     void logout(String tokenId, java.util.Date expiresAt);

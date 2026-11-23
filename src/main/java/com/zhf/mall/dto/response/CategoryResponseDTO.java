@@ -7,23 +7,27 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
+/**
+ * 一级商品分类响应 DTO，包含下属二级展示分组列表。
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder // 构建器模式
-/**
- * 一级分类响应DTO
- */
+@Builder
 public class CategoryResponseDTO {
 
-    // 主键
+    /** 一级分类唯一标识（如 {@code digital}）。 */
     private String id;
-    // 分类名称
+
+    /** 一级分类名称。 */
     private String name;
-    //  只能返回前端支持的图标名，不返回可执行 HTML。
+
+    /** 前端内置图标标识名，仅允许受信任名称，不返回可执行 HTML。 */
     private String icon;
-    // 提示
+
+    /** 分类副标题或简短提示。 */
     private String hint;
 
+    /** 该一级分类下的二级展示分组列表。 */
     private List<CategoryGroupResponseDTO> groups;
 }

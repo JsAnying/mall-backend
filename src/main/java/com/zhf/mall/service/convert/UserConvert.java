@@ -9,7 +9,9 @@ import com.zhf.mall.dto.response.GoodsDetailDTO.SellerDetailDTO;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
-// 用户转换类
+/**
+ * 用户实体与认证/公开资料 DTO 之间的转换工具类。
+ */
 public class UserConvert {
 
     /** 公开卖家摘要；尚未接入的评级、公开时间和成交统计返回 null。 */
@@ -38,7 +40,13 @@ public class UserConvert {
         return user;
     }
 
-    // 用户注册响应DTO
+    /**
+     * 将登录成功的用户实体与签发的 JWT 组装为登录响应 DTO。
+     *
+     * @param user  登录用户实体
+     * @param token 签发的 JWT 访问令牌
+     * @return 登录响应 DTO
+     */
     public static UserLoginResponseDTO toUserLoginResponseDTO(User user, String token) {
         return UserLoginResponseDTO.builder()
                 .token(token)

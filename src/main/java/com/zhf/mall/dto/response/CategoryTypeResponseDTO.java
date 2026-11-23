@@ -5,18 +5,18 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * 三级商品类型响应 DTO。
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-/**
- * 三级分类类型响应DTO
- */
-
 public class CategoryTypeResponseDTO {
 
-    //  主键ID
+    /** 商品类型标识（在同一一级分类内唯一）。 */
     private String id;
-    // 分类名称
+
+    /** 商品类型展示名称。 */
     private String name;
 }

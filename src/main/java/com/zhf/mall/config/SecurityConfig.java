@@ -16,17 +16,24 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+/**
+ * Spring Security 无状态安全配置。
+ * 统一定义密码编码器、公开接口白名单、未认证 JSON 响应及 JWT 认证过滤器链。
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    /** 使用 BCrypt 算法对用户密码进行单向哈希。 */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /** 无需登录即可访问的基础公开端点。 */
     public static final String[] PUBLIC_URLS = {
-            "/api/auth/register", "/api/auth/login","/api/categories"
+            "/api/auth/register", "/api/auth/login", "/api/categories"
     };
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JdbcTemplate jdbc, ObjectMapper json) throws Exception {

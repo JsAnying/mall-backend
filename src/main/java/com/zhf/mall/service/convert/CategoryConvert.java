@@ -10,13 +10,16 @@ import com.zhf.mall.entity.CategoryTypes;
 
 import java.util.List;
 
-//商品转换类
+/**
+ * 商品分类实体到三级分类响应 DTO 的转换工具类。
+ */
 public class CategoryConvert {
 
     /**
-     * 三级分类响应DTO
-     * @param type
-     * @return
+     * 将三级商品类型实体转换为响应 DTO。
+     *
+     * @param type 商品类型实体
+     * @return 三级类型响应 DTO
      */
     public static CategoryTypeResponseDTO toCategoryTypeResponseDTO(CategoryTypes type) {
         return CategoryTypeResponseDTO.builder()
@@ -25,11 +28,12 @@ public class CategoryConvert {
                 .build();
     }
 
-
     /**
-     * 二级分类响应DTO
-     * @param group
-     * @return
+     * 将二级展示分组实体及其下属商品类型列表组装为响应 DTO。
+     *
+     * @param group 展示分组实体
+     * @param items 该分组下已启用的商品类型列表
+     * @return 二级展示分组响应 DTO
      */
     public static CategoryGroupResponseDTO toCategoryGroupResponseDTO(
             CategoryGroups group,
@@ -42,9 +46,11 @@ public class CategoryConvert {
     }
 
     /**
-     * 一级分类响应DTO
-     * @param category
-     * @return
+     * 将一级分类实体及其下属展示分组列表组装为响应 DTO。
+     *
+     * @param category 一级分类实体
+     * @param groups   该分类下的展示分组列表
+     * @return 一级分类响应 DTO
      */
     public static CategoryResponseDTO toCategoryResponseDTO(
             Categories category,

@@ -8,9 +8,10 @@ import java.time.LocalDateTime;
 @Data
 @TableName("user_follows")
 public class UserFollow {
-    /** 发起关注的人。 */
+    /** 发起关注的用户主键，对应 user.id。 */
     private Long followerId;
-    /** 被关注的人。 */
+    /** 被关注的用户主键，对应 user.id。 */
     private Long followedId;
+    /** 建立关注关系的时间（UTC）。 */
     private LocalDateTime createdAt;
 }

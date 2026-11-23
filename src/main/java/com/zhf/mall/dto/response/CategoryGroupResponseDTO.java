@@ -7,18 +7,18 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
+/**
+ * 二级分类展示分组响应 DTO，包含分组标题及下属三级商品类型列表。
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-/**
- * 二级分类响应DTO
- */
 public class CategoryGroupResponseDTO {
 
-    // 分类组标题
+    /** 展示分组标题。 */
     private String title;
 
-    // 分类列表
+    /** 该分组下已启用的商品类型列表。 */
     private List<CategoryTypeResponseDTO> items;
 }

@@ -17,12 +17,23 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
+/**
+ * 购物车业务实现类。
+ * 在事务内通过行锁校验商品状态与卖家身份，保证加购操作的并发安全与幂等性。
+ */
 @Service
 public class CartServiceImpl implements CartService {
     @Resource private UserMapper users;
     @Resource private GoodsMapper goods;
     @Resource private CartItemMapper cartItems;
 
+    /**
+     * 将指定商品加入当前用户购物车：
+     * 1. 校验商品 ID 为正整数且当前用户有效；
+     * 2. 使用 {@code FOR UPDATE} 锁定商品行，防止校验期间商品被下架、删除或售出；
+     * 3. 拦截卖家自购与非 {@code ON_SALE} 状态商品；
+     * 4. 通过 {@code ON DUPLICATE KEY UPDATE} 实现幂等写入，保留首次加购时间。
+     */
     @Override
     @Transactional
     public CartItemResponseDTO addItem(String username, String goodsId) {

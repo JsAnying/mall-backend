@@ -9,8 +9,14 @@ import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
+/**
+ * 闲置商品数据库操作，包含商品主表 CRUD 及图片、封面、收藏与加购行锁查询。
+ */
 @Mapper
 public interface GoodsMapper extends BaseMapper<Goods> {
+    /**
+     * 按传入的图片文件 ID 顺序批量写入商品图片关联，{@code sort_order} 从 1 开始递增。
+     */
     @Insert("""
             <script>
             INSERT INTO goods_images (goods_id, seller_id, file_id, purpose, sort_order) VALUES

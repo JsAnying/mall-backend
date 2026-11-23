@@ -4,6 +4,19 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * 发布闲置商品请求参数。
+ * 构造时自动去除标题、描述与所在地的首尾空白，随后交由 Bean Validation 校验长度与枚举值。
+ *
+ * @param categoryId  一级分类 ID
+ * @param typeId      所属分类下的商品类型 ID
+ * @param title       商品标题（2～80 字符）
+ * @param description 商品描述（10～2000 字符）
+ * @param price       售价（大于 0，整数最多 6 位，小数最多 2 位）
+ * @param condition   成色编码（NEW、NEAR_NEW、LIKE_NEW、GOOD、USED）
+ * @param imageIds    已上传商品图片的文件 ID 列表（1～9 张，第一张作为封面）
+ * @param location    商品所在城市或地区（1～50 字符）
+ */
 public record GoodsCreateRequestDTO(
         @NotBlank @Size(max = 32) String categoryId,
         @NotBlank @Size(max = 32) String typeId,

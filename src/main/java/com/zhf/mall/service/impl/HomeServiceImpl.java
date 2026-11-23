@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+/**
+ * 首页推荐业务实现类，组装热搜词列表与当前启用的主视觉 Banner。
+ */
 @Service
 public class HomeServiceImpl implements HomeService {
     @Resource

@@ -1,17 +1,18 @@
 package com.zhf.mall.dto.response;
 
-import lombok.Builder;
-
 import java.util.List;
 
 /**
- * 首页展示数据。
- * record 是 Java 17 支持的数据类型，适合用于只读的接口返回值。
+ * 首页推荐展示数据。
+ *
+ * @param hotSearches 按排序配置返回的启用热搜词列表
+ * @param banner      当前启用的主视觉 Banner；未配置启用项时为 null
  */
 public record HomeRecommendationsDTO(
         List<String> hotSearches,
         BannerDTO banner
 ) {
+    /** 首页主视觉 Banner 展示数据。 */
     public record BannerDTO(
             String title,
             String subtitle,

@@ -19,6 +19,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 商品分类业务实现类。
+ * 一次性查询一级分类、二级分组与三级类型并在内存中按关联键组装树结构，避免 N+1 次数据库查询。
+ */
 @Service
 public class CategoryServiceImpl implements CategoryService {
 

@@ -30,10 +30,13 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
 
+/**
+ * 用户资料、个人中心概览、头像上传读取及公开卖家资料业务实现类。
+ */
 @Service
 public class ProfileServiceImpl implements ProfileService {
-    @Resource private UserMapper users; // 用户Mapper
-    @Resource private UserAvatarMapper avatars; // 头像Mapper
+    @Resource private UserMapper users;
+    @Resource private UserAvatarMapper avatars;
     @Resource private UserPublicProfileMapper publicProfiles;
     @Resource private UserFollowMapper follows;
 

@@ -115,7 +115,7 @@ class RegistrationIntegrationTests {
             User saved = mapper.selectOne(query);
             bothQueriesCompleted.await(5, TimeUnit.SECONDS);
             return saved;
-        }).when(racingMapper).selectOne(any(Wrapper.class));
+        }).when(racingMapper).selectOne(org.mockito.ArgumentMatchers.<Wrapper<User>>any());
         UserServiceImpl racingService = new UserServiceImpl();
         ReflectionTestUtils.setField(racingService, "userMapper", racingMapper);
         ReflectionTestUtils.setField(racingService, "passwordEncoder", encoder);

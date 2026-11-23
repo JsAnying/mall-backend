@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** 首页热搜配置，对应旧版参考结构中的 home_hot_searches。 */
+/** 首页热搜配置，对应 home_hot_searches 表。 */
 @Data
 @NoArgsConstructor
 @TableName("home_hot_searches")
@@ -14,6 +14,7 @@ public class HomeHotSearch {
     /** 数据库自增主键。 */
     @TableId(type = IdType.AUTO)
     private Long id;
+    /** 热搜关键词文案。 */
     private String keyword;
     /** 数值越小越靠前。 */
     private Integer sortOrder;

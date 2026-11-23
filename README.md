@@ -58,11 +58,15 @@ mvn.cmd clean test
 
 | 变量 | 用途 |
 | --- | --- |
-| DB_USERNAME | 数据库账号，默认 shiguang_dev |
+| DB_USERNAME | 当前环境的数据库账号，必须配置 |
 | DB_PASSWORD | 数据库密码，必须配置，不写入源码 |
+| JWT_SECRET | 当前环境的 HS256 签名密钥，必须配置。可将 32 个安全随机字节编码成 Base64，将所得文本作为密钥。所有应用实例使用同一值 |
 | DB_URL | 可选，默认连接 localhost:3306/shiguang_market_dev |
+| UPLOAD_DIR | 通用图片的持久化目录，默认工作目录下的 `uploads`。部署时指定可写的持久目录，多实例应共享同一目录 |
 
-选择 JDK 17 后运行 `org.example.aispingboot.AiSpingbootApplication`，或在上述终端执行：
+通用图片接口需要数据库中的 `uploaded_files` 表，结构见 [市场建表脚本](../../shop/docs/sql/01-schema.sql)。文件内容存入上传目录，数据库保存归属、用途、相对文件名及访问地址。备份或迁移时需同时保留两者。
+
+选择 JDK 17 后运行 `com.zhf.mall.AiSpingbootApplication`，或在上述终端执行：
 
 ```powershell
 mvn.cmd spring-boot:run

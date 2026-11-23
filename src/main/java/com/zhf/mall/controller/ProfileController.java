@@ -3,6 +3,8 @@ package com.zhf.mall.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.zhf.mall.common.Result;
 import com.zhf.mall.service.ProfileService;
+import com.zhf.mall.dto.response.UserOverviewResponseDTO;
+import com.zhf.mall.dto.response.GoodsDetailDTO.SellerDetailDTO;
 import jakarta.annotation.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,12 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api")
 public class ProfileController {
     @Resource private ProfileService profiles;
+
+    /** 获取当前登录用户的个人中心概览。 */
+    @GetMapping("/users/me/overview")
+    public Result<UserOverviewResponseDTO> overview(Authentication auth) {
+        return Result.success(profiles.overview(auth.getName()));
+    }
 
     /**
      * 获取当前用户信息
@@ -47,5 +55,13 @@ public class ProfileController {
         ProfileService.Avatar avatar = profiles.avatar(id);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(avatar.contentType()))
                 .header("X-Content-Type-Options", "nosniff").body(avatar.bytes());
+    }
+
+    /**
+     * 获取用户信息
+     */
+    @GetMapping("/users/{id}")
+    public Result<SellerDetailDTO> get(@PathVariable String id) {
+        return Result.success(profiles.getSeller(id));
     }
 }

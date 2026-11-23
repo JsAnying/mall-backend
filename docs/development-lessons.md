@@ -373,6 +373,24 @@ Content-Type: application/json
 - **实际验证**：前端 19 项测试及生产构建通过，JDK 17 后端编译通过。隔离 H2 的 16 个 HTTP 请求覆盖公开及下架商品、图片顺序、收藏隔离、404、无效 Token 与游客访问写路径。Chrome 连接隔离后端验证三个按钮跳转、真实登录回到含查询参数和锚点的详情、收藏状态重读、失效 Token 回跳及示例入口。未连接开发 MySQL，未运行后端全量测试。
 - **后续建议**：公开读接口允许匿名，写操作分别由 Spring Security 和服务层保护。前端登录跳转应保留站内地址，真实详情与示例商品使用明确标记区分。
 
+### 2026-11-11：实现个人中心概览接口（北京时间）
+
+- **症状**：`GET /api/users/me/overview` 只有接口约定，后端缺少概览 DTO、公开资料和关注关系映射，以及路由和查询逻辑。
+- **根因**：个人中心概览仍处于规划状态，已有数据库脚本尚未接入业务层。
+- **解决办法**：新增 `UserOverviewResponseDTO`、`UserPublicProfile`、`UserFollow` 和两个 Mapper；Controller 从认证对象取用户名，Service 复用当前账号查询后按用户 ID 读取公开地区和两种关注计数。无公开资料返回 null，实际无关注记录返回 0，信用规则未实现时标签为 null。关注表采用明确的 COUNT SQL，不把联合主键伪装成单主键。保留 Controller 原有未提交修改，更新接口文档中的概览实现状态。
+- **验证结果**：使用 JDK 21.0.9、Java 17 编译目标执行 `mvn.cmd -q -Dtest=OverviewIntegrationTests test`，3 项集成测试通过，0 失败、0 错误。覆盖 Spring Security/JWT、MockMvc、真实 Mapper 和隔离 H2 查询，验证关注方向、不同账号数据隔离、客户端传 userId 不改变身份、空资料与零计数、匿名/无效 Token/不存在账号返回 401。后端 `git diff --check` 通过。
+- **验证范围**：未连接或修改开发 MySQL，未启动真实 HTTP 服务或前端联调，未运行全量后端测试，未模拟数据库故障；前端接入及信用规则仍待实现。
+- **后续建议**：沿用现有实体主键对齐和接口状态同步经验；关注数按 follower_id 统计，粉丝数按 followed_id 统计。查询失败交由统一异常处理，不把失败伪装成零计数；公开资料缺失时读取接口不自动插入记录。
+
+### 2026-11-11：拆分 ProfileService 接口与实现（北京时间）
+
+- **症状**：`service/ProfileService` 直接承载业务实现，与其他 Service 的接口和实现分层方式不一致。
+- **根因**：个人资料服务原先以单个具体类提供，未单独定义服务接口。
+- **解决办法**：将 `ProfileService` 改为接口，保留五个方法声明和现有 Profile、Upload、Avatar 返回类型；在 `service.impl` 新增 `ProfileServiceImpl implements ProfileService`，迁移全部业务逻辑、Mapper 注入及 update 方法的事务注解，并添加 Override。Controller 继续依赖接口，原有路由及业务行为保持不变。
+- **验证结果**：JDK 21.0.9、Java 17 编译目标下执行 `mvn.cmd -q -Dtest=OverviewIntegrationTests,ProfileIntegrationTests test`，编译及 Spring 上下文启动成功；共 4 项测试，3 项概览测试通过，1 项资料测试失败。资料测试执行到第 60 行读取头像时预期 200、实际 404；此前的资料查询、昵称修改、头像上传和归属校验断言通过。原因是原有 Controller 路径为 `/api/users/me/media/avatars/{id}`，而测试请求 `/api/media/avatars/{id}`，此差异在本轮修改前已存在，本轮未改动该路由。`git diff --check` 通过。
+- **验证范围**：使用隔离 H2 和 MockMvc，未连接开发 MySQL、未做浏览器联调或运行全量测试；资料测试在上述失败处之后的断言未执行。
+- **后续建议**：Controller 依赖 Service 接口，Spring 的 Service 注解和业务事务放在实现类；重构时保留既有方法签名与返回类型。头像路径问题应在单独修复中统一 Controller、返回 URL 和测试约定。
+
 ## 参考资料
 
 - [MyBatis：Mapper XML、参数绑定与主键回填](https://mybatis.org/mybatis-3/sqlmap-xml.html)

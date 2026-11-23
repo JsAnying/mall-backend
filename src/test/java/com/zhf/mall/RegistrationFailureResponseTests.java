@@ -25,8 +25,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** 验证内部故障的 HTTP 状态和三字段返回体，避免泄露敏感信息。 */
 @WebMvcTest(UserController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({GlobalExceptionHandler.class, com.zhf.mall.config.SecurityConfig.class})
 class RegistrationFailureResponseTests {
+    @MockitoBean
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
 
     @Resource
     private MockMvc mvc;

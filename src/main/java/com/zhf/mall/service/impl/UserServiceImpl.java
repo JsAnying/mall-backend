@@ -15,7 +15,7 @@ import com.zhf.mall.exception.BusinessException;
 import com.zhf.mall.mapper.UserMapper;
 import com.zhf.mall.service.UserService;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,7 +43,8 @@ public class UserServiceImpl implements UserService {
     private JdbcTemplate jdbcTemplate; // 数据库操作工具
 
     // 密码加密器
-    public final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    @Resource
+    private PasswordEncoder passwordEncoder;
 
     /**
      * Controller 和 Service 共用 Command DTO 的约束，确保直接调用也受到校验。

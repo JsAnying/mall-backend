@@ -193,10 +193,10 @@ class RegistrationIntegrationTests {
     }
 
     @Test
-    void requestsReachMvcWithoutSecurityInterception() throws Exception {
+    void anonymousProfileIsProtectedAndRegistrationRequiresPost() throws Exception {
         MvcResult result = mvc.perform(get("/api/users/me"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.msg").value(ResultCode.NOT_FOUND.getMsg())).andReturn();
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.msg").value(ResultCode.UNAUTHORIZED.getMsg())).andReturn();
         assertErrorEnvelope(result);
         mvc.perform(get("/api/auth/register"))
                 .andExpect(status().isMethodNotAllowed())
@@ -219,10 +219,10 @@ class RegistrationIntegrationTests {
     }
 
     @Test
-    void loginRemainsOutsideTheCurrentScope() throws Exception {
+    void loginWithUnknownAccountReturnsUnauthorized() throws Exception {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"user_01\",\"password\":\"example123\"}"))
-                .andExpect(status().isNotFound())
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.data").isEmpty());
     }
 

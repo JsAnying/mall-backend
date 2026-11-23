@@ -13,11 +13,18 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zhf.mall.common.Result;
 import com.zhf.mall.common.ResultCode;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
     public static final String[] PUBLIC_URLS = {
             "/api/auth/register", "/api/auth/login","/api/categories"
     };
@@ -35,8 +42,12 @@ public class SecurityConfig {
                 }))
                 //配置请求授权
                 .authorizeHttpRequests(authorize -> authorize
+                        // 必须先保护 me，避免被后面的公开用户路径匹配。
+                        .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/users/{id}").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/home/recommendations").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/media/avatars/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/media/images/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/goods", "/api/goods/{id}").permitAll()
                         .requestMatchers(PUBLIC_URLS).permitAll() // 公共请求
                         .anyRequest().authenticated() // 其他请求需要认证

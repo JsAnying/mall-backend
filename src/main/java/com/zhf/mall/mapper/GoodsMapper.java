@@ -10,6 +10,10 @@ import java.util.List;
 
 @Mapper
 public interface GoodsMapper extends BaseMapper<Goods> {
+    /** 在事务内锁住商品，避免校验与购物车写入之间状态发生变化。 */
+    @Select("SELECT id, seller_id, status, deleted_at FROM goods WHERE id = #{id} FOR UPDATE")
+    Goods selectForCartUpdate(@Param("id") Long id);
+
     /**
      * 批量读取当前页商品的首张图片地址。
      *

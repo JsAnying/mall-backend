@@ -4,12 +4,21 @@ import com.zhf.mall.dto.command.UserRegisterCommandDTO;
 import com.zhf.mall.dto.response.UserLoginResponseDTO;
 import com.zhf.mall.dto.response.UserRegisterResponseDTO;
 import com.zhf.mall.entity.User;
+import com.zhf.mall.dto.response.GoodsDetailDTO.SellerDetailDTO;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
 // 用户转换类
 public class UserConvert {
+
+    /** 公开卖家摘要；尚未接入的评级、公开时间和成交统计返回 null。 */
+    public static SellerDetailDTO toSellerDetailDTO(User user) {
+        String avatarUrl = user.getAvatarFileId() == null
+                ? null : "/api/media/avatars/" + user.getAvatarFileId();
+        return new SellerDetailDTO(user.getId().toString(), user.getNickname(), avatarUrl,
+                null, null, null, null, null);
+    }
 
     /**
      * 由注册参数构建待插入的用户实体。

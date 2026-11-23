@@ -1,34 +1,40 @@
-# AiSpingboot：注册接口分层工程
+# 拾光闲置（Market）后端服务
 
-当前技术栈：Java 17、Spring Boot 3.5.16、MyBatis-Plus 3.5.17、MySQL、Bean Validation、Lombok。包名为 `org.example.aispingboot`，启动类为 `AiSpingbootApplication`，按用户指定保留该拼写。
-
-本轮只实现注册。登录示例中的用户名/邮箱查询、密码匹配和登录 DTO 不在本轮范围内；没有新增登录接口、邮箱字段或 JWT。独立 BCrypt 工具仅负责密码哈希，不启用 Spring Security Web 鉴权。
+当前技术栈：Java 17、Spring Boot 3.5.16、Spring Security + JWT（JJWT 0.12.6）、MyBatis-Plus 3.5.17、MySQL、Bean Validation、Lombok、TwelveMonkeys WebP。根包名为 `com.zhf.mall`，启动类为 `AiSpingbootApplication`。
 
 ## 目录结构
 
 ```text
-src/main/java/org/example/aispingboot/
+src/main/java/com/zhf/mall/
 ├── AiSpingbootApplication.java
-├── common/
-│   ├── GlobalExceptionHandler.java
-│   ├── Result.java
-│   └── ResultCode.java
-├── config/
-│   ├── JsonConfig.java
-│   └── PasswordConfig.java
-├── controller/UserController.java
+├── common/                 # GlobalExceptionHandler、Result、ResultCode
+├── config/                 # SecurityConfig、JwtAuthenticationFilter、JwtConfig、JsonConfig、MybatisPlusConfig
+├── controller/             # User、Home、Category、Goods、ImageUpload、Profile、Cart
 ├── dto/
-│   ├── command/UserRegisterCommandDTO.java
-│   └── response/UserRegisterResponseDTO.java
-├── entity/User.java
-├── exception/BusinessException.java
-├── mapper/UserMapper.java
-└── service/
-    ├── UserService.java
-    └── impl/UserServiceImpl.java
+│   ├── command/            # 写操作入参 DTO
+│   ├── query/              # 查询入参 DTO
+│   └── response/           # 响应 DTO
+├── entity/                 # 数据库实体（user、goods、categories、cart_item 等）
+├── exception/              # BusinessException
+├── mapper/                 # MyBatis-Plus Mapper 接口
+├── service/
+│   ├── convert/            # Entity → DTO 转换器
+│   └── impl/               # 业务逻辑实现
+└── util/                   # JwtUtil、ValidationUtil、ExceptionUtil
 ```
 
-调用方向为 Controller → Service → Mapper。Controller 只依赖 UserService；Mapper 只继承 BaseMapper，不编写业务判断。依赖字段统一通过 `jakarta.annotation.Resource` 注入，入参校验使用 Boot 3 对应的 `jakarta.validation`，不混用 `javax.validation`。
+调用方向为 `Controller → Service → Mapper`（由 `LayeringTests` 守护）。Controller 只依赖 Service；依赖字段统一通过 `jakarta.annotation.Resource` 或构造器注入，入参校验使用 `jakarta.validation`。
+
+## 已实现接口概览
+
+| 模块 | 接口 | 说明 |
+| --- | --- | --- |
+| 认证 | `POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/logout` | 注册、JWT 登录、Token 撤销登出 |
+| 首页与分类 | `GET /api/home/recommendations`、`GET /api/categories` | 热搜、Banner、三级分类目录 |
+| 商品 | `GET /api/goods`、`GET /api/goods/{id}`、`POST /api/goods` | 分页筛选、详情、发布闲置 |
+| 图片媒体 | `POST /api/uploads/images`、`GET /api/media/images/{fileId}` | 通用商品图片上传与读取 |
+| 个人中心 | `GET/PATCH /api/users/me`、`GET /api/users/me/overview`、`POST /api/users/me/avatar`、`GET /api/media/avatars/{id}`、`GET /api/users/{id}` | 资料读写、概览统计、头像上传、公开卖家资料 |
+| 购物车 | `PUT /api/users/me/cart/items/{goodsId}` | 将在售商品加入当前用户购物车 |
 
 ## 先验证工程
 

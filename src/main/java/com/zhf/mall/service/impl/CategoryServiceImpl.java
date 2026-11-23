@@ -9,7 +9,7 @@ import com.zhf.mall.entity.CategoryGroups;
 import com.zhf.mall.entity.CategoryTypes;
 import com.zhf.mall.mapper.CategoriesMapper;
 import com.zhf.mall.mapper.CategoryGroupsMapper;
-import com.zhf.mall.mapper.CatoryTypesMapper;
+import com.zhf.mall.mapper.CategoryTypesMapper;
 import com.zhf.mall.service.CategoryService;
 import com.zhf.mall.service.convert.CategoryConvert;
 import jakarta.annotation.Resource;
@@ -31,7 +31,7 @@ public class CategoryServiceImpl implements CategoryService {
     private CategoryGroupsMapper categoryGroupsMapper;
 
     @Resource
-    private CatoryTypesMapper catoryTypesMapper;
+    private CategoryTypesMapper categoryTypesMapper;
 
 
     @Override
@@ -52,7 +52,7 @@ public class CategoryServiceImpl implements CategoryService {
             );
 
             // 查询已启用的商品类型
-            List<CategoryTypes> types = catoryTypesMapper.selectList(
+            List<CategoryTypes> types = categoryTypesMapper.selectList(
                     new LambdaQueryWrapper<CategoryTypes>()
                             .eq(CategoryTypes::getEnabled, 1)
                             .orderByAsc(CategoryTypes::getSortOrder)

@@ -1,6 +1,7 @@
 package com.zhf.mall.controller;
 
 import com.zhf.mall.common.Result;
+import com.zhf.mall.dto.command.GoodsCreateRequestDTO;
 import com.zhf.mall.dto.query.GoodsQueryDTO;
 import com.zhf.mall.dto.response.GoodsDetailDTO;
 import com.zhf.mall.dto.response.GoodsListItemDTO;
@@ -26,5 +27,10 @@ public class GoodsController {
     public Result<GoodsDetailDTO> getGoodsDetail(@PathVariable("id") Long id, Authentication auth) {
         String viewerUsername = auth == null ? null : auth.getName();
         return Result.success(goodsService.getGoodsDetail(id, viewerUsername));
+    }
+
+    @PostMapping
+    public Result<GoodsDetailDTO> createGoods(@Valid @RequestBody GoodsCreateRequestDTO request, Authentication auth) {
+        return Result.success(goodsService.createGoods(request, auth.getName()));
     }
 }

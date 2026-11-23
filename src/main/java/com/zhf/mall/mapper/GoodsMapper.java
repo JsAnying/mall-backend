@@ -3,6 +3,7 @@ package com.zhf.mall.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.zhf.mall.entity.Goods;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
@@ -10,6 +11,17 @@ import java.util.List;
 
 @Mapper
 public interface GoodsMapper extends BaseMapper<Goods> {
+    @Insert("""
+            <script>
+            INSERT INTO goods_images (goods_id, seller_id, file_id, purpose, sort_order) VALUES
+            <foreach collection="ids" item="id" index="index" separator=",">
+              (#{goodsId}, #{sellerId}, #{id}, 'GOODS', #{index} + 1)
+            </foreach>
+            </script>
+            """)
+    int insertImages(@Param("goodsId") Long goodsId, @Param("sellerId") Long sellerId,
+                     @Param("ids") List<String> ids);
+
     /** 在事务内锁住商品，避免校验与购物车写入之间状态发生变化。 */
     @Select("SELECT id, seller_id, status, deleted_at FROM goods WHERE id = #{id} FOR UPDATE")
     Goods selectForCartUpdate(@Param("id") Long id);

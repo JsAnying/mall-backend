@@ -3,6 +3,7 @@ package com.zhf.mall.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.zhf.mall.common.ResultCode;
+import com.zhf.mall.dto.command.GoodsCreateRequestDTO;
 import com.zhf.mall.dto.query.GoodsQueryDTO;
 import com.zhf.mall.dto.response.GoodsDetailDTO;
 import com.zhf.mall.dto.response.GoodsListItemDTO;
@@ -13,9 +14,10 @@ import com.zhf.mall.entity.Goods;
 import com.zhf.mall.entity.User;
 import com.zhf.mall.exception.BusinessException;
 import com.zhf.mall.mapper.CategoriesMapper;
-import com.zhf.mall.mapper.CatoryTypesMapper;
+import com.zhf.mall.mapper.CategoryTypesMapper;
 import com.zhf.mall.mapper.GoodsMapper;
 import com.zhf.mall.mapper.UserMapper;
+import com.zhf.mall.mapper.UploadedImageMapper;
 import com.zhf.mall.service.GoodsService;
 import com.zhf.mall.service.convert.GoodsConvert;
 import jakarta.annotation.Resource;
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -36,10 +39,41 @@ public class GoodsServiceImpl implements GoodsService {
     private CategoriesMapper categoriesMapper;
 
     @Resource
-    private CatoryTypesMapper catoryTypesMapper;
+    private CategoryTypesMapper categoryTypesMapper;
 
     @Resource
     private UserMapper userMapper;
+
+    @Resource
+    private UploadedImageMapper uploadedImageMapper;
+
+    @Override
+    @Transactional
+    public GoodsDetailDTO createGoods(GoodsCreateRequestDTO request, String username) {
+        Long sellerId = findViewerId(username);
+        validateCategory(request.categoryId(), request.typeId());
+        List<String> ids = request.imageIds();
+        if (new HashSet<>(ids).size() != ids.size()) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "商品图片不能重复");
+        }
+        if (uploadedImageMapper.countGoodsImages(sellerId, ids) != ids.size()) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "请选择本人已上传的商品图片");
+        }
+
+        Goods goods = new Goods();
+        goods.setSellerId(sellerId);
+        goods.setCategoryId(request.categoryId());
+        goods.setTypeId(request.typeId());
+        goods.setTitle(request.title());
+        goods.setDescription(request.description());
+        goods.setConditionCode(request.condition());
+        goods.setPrice(request.price());
+        goods.setLocation(request.location());
+        goodsMapper.insert(goods);
+        goodsMapper.insertImages(goods.getId(), sellerId, ids);
+        return getGoodsDetail(goods.getId(), username);
+    }
+
     /**
      * 根据查询参数获取商品列表
      *
@@ -51,7 +85,7 @@ public class GoodsServiceImpl implements GoodsService {
     public PageResponseDTO<GoodsListItemDTO> getGoodsList(GoodsQueryDTO query) {
 
         // 分类启用状态和类型归属依赖数据库记录，由服务层校验。
-        validateCategory(query);
+        validateCategory(query.getCategoryId(), query.getTypeId());
         // 构建分页查询
         Page<Goods> page = goodsMapper.selectPage(
             new Page<>(query.getPage(), query.getSize()),
@@ -144,11 +178,8 @@ public class GoodsServiceImpl implements GoodsService {
     /**
      * 校验分类是否存在且已启用
      *
-     * @param queryDTO
      */
-    private void validateCategory(GoodsQueryDTO queryDTO) {
-        // 获取分类ID
-        String categoryId = queryDTO.getCategoryId();
+    private void validateCategory(String categoryId, String typeId) {
         // 如果分类ID为空，则不进行校验
         if (categoryId == null) {
             return;
@@ -164,8 +195,7 @@ public class GoodsServiceImpl implements GoodsService {
         }
 
         // 校验类型是否存在且已启用
-        String typeId = queryDTO.getTypeId(); // 获取类型ID
-        if (typeId != null && !catoryTypesMapper.exists(
+        if (typeId != null && !categoryTypesMapper.exists(
                 new LambdaQueryWrapper<CategoryTypes>()
                         .eq(CategoryTypes::getCategoryId, categoryId)
                         .eq(CategoryTypes::getId, typeId)

@@ -2,6 +2,7 @@ package com.zhf.mall.controller;
 
 import com.zhf.mall.common.Result;
 import com.zhf.mall.dto.command.GoodsCreateRequestDTO;
+import com.zhf.mall.dto.command.GoodsUpdateRequestDTO;
 import com.zhf.mall.dto.query.GoodsQueryDTO;
 import com.zhf.mall.dto.response.GoodsDetailDTO;
 import com.zhf.mall.dto.response.GoodsListItemDTO;
@@ -56,5 +57,21 @@ public class GoodsController {
     @PostMapping
     public Result<GoodsDetailDTO> createGoods(@Valid @RequestBody GoodsCreateRequestDTO request, Authentication auth) {
         return Result.success(goodsService.createGoods(request, auth.getName()));
+    }
+
+    /**
+     * 编辑已发布的闲置商品，需登录且仅限卖家本人操作，仅允许编辑在售（ON_SALE）或已下架（OFF_SHELF）商品。
+     *
+     * @param id      商品主键 ID
+     * @param request 商品编辑参数（含乐观锁版本号 version）
+     * @param auth    当前登录卖家认证信息
+     * @return 更新后的商品完整详情（version 自增 1）
+     */
+    @PutMapping("/{id}")
+    public Result<GoodsDetailDTO> updateGoods(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody GoodsUpdateRequestDTO request,
+            Authentication auth) {
+        return Result.success(goodsService.updateGoods(id, request, auth.getName()));
     }
 }

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.zhf.mall.common.ResultCode;
 import com.zhf.mall.dto.command.GoodsCreateRequestDTO;
+import com.zhf.mall.dto.command.GoodsUpdateRequestDTO;
 import com.zhf.mall.dto.query.GoodsQueryDTO;
 import com.zhf.mall.dto.response.GoodsDetailDTO;
 import com.zhf.mall.dto.response.GoodsListItemDTO;
@@ -24,6 +25,8 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Map;
@@ -62,12 +65,7 @@ public class GoodsServiceImpl implements GoodsService {
         Long sellerId = findViewerId(username);
         validateCategory(request.categoryId(), request.typeId());
         List<String> ids = request.imageIds();
-        if (new HashSet<>(ids).size() != ids.size()) {
-            throw new BusinessException(ResultCode.BAD_REQUEST, "商品图片不能重复");
-        }
-        if (uploadedImageMapper.countGoodsImages(sellerId, ids) != ids.size()) {
-            throw new BusinessException(ResultCode.BAD_REQUEST, "请选择本人已上传的商品图片");
-        }
+        validateGoodsImages(sellerId, ids);
 
         Goods goods = new Goods();
         goods.setSellerId(sellerId);
@@ -81,6 +79,56 @@ public class GoodsServiceImpl implements GoodsService {
         goodsMapper.insert(goods);
         goodsMapper.insertImages(goods.getId(), sellerId, ids);
         return getGoodsDetail(goods.getId(), username);
+    }
+
+    /**
+     * 编辑已发布的闲置商品：
+     * 1. 校验原商品存在且未软删除、当前登录用户为卖家本人、商品处于 {@code ON_SALE} 或 {@code OFF_SHELF} 状态；
+     * 2. 复用发布商品的分类/类型启用状态校验与图片去重/归属校验；
+     * 3. 通过带 {@code version} 与状态的乐观锁更新主表，若并发冲突或已被订单占用则抛出 409；
+     * 4. 在同一事务内先清空旧图片关联，再按新顺序重新写入 {@code goods_images}。
+     */
+    @Override
+    @Transactional
+    public GoodsDetailDTO updateGoods(Long id, GoodsUpdateRequestDTO request, String username) {
+        if (id == null || id <= 0) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "商品 ID 须为正整数");
+        }
+        Long sellerId = findViewerId(username);
+        Goods existing = goodsMapper.selectOne(new LambdaQueryWrapper<Goods>()
+                .eq(Goods::getId, id)
+                .isNull(Goods::getDeletedAt));
+        if (existing == null) {
+            throw new BusinessException(ResultCode.GOODS_NOT_FOUND);
+        }
+        if (!existing.getSellerId().equals(sellerId)) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "只能编辑本人发布的商品");
+        }
+        if (!"ON_SALE".equals(existing.getStatus()) && !"OFF_SHELF".equals(existing.getStatus())) {
+            throw new BusinessException(ResultCode.INVALID_STATE, "商品当前已被预订或售出，无法编辑");
+        }
+
+        validateCategory(request.categoryId(), request.typeId());
+        List<String> ids = request.imageIds();
+        validateGoodsImages(sellerId, ids);
+
+        int updated = goodsMapper.updateWithVersion(id, sellerId, request, LocalDateTime.now(ZoneOffset.UTC));
+        if (updated != 1) {
+            throw new BusinessException(ResultCode.CONFLICT, "商品版本已过期或状态已变更，请刷新后重试");
+        }
+        goodsMapper.deleteImages(id);
+        goodsMapper.insertImages(id, sellerId, ids);
+        return getGoodsDetail(id, username);
+    }
+
+    /** 校验商品图片列表无重复，且全部属于当前卖家本人已上传的 GOODS 用途图片。 */
+    private void validateGoodsImages(Long sellerId, List<String> ids) {
+        if (new HashSet<>(ids).size() != ids.size()) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "商品图片不能重复");
+        }
+        if (uploadedImageMapper.countGoodsImages(sellerId, ids) != ids.size()) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "请选择本人已上传的商品图片");
+        }
     }
 
     /**

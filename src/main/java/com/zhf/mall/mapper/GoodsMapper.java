@@ -1,12 +1,16 @@
 package com.zhf.mall.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.zhf.mall.dto.command.GoodsUpdateRequestDTO;
 import com.zhf.mall.entity.Goods;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -70,4 +74,33 @@ public interface GoodsMapper extends BaseMapper<Goods> {
     /** 检查用户是否已收藏该商品。 */
     @Select("SELECT COUNT(*) FROM goods_favorites WHERE user_id = #{userId} AND goods_id = #{goodsId}")
     long countFavorite(@Param("userId") Long userId, @Param("goodsId") Long goodsId);
+
+    /** 删除指定商品现有的全部图片顺序关联，供编辑商品时重写图片列表使用。 */
+    @Delete("DELETE FROM goods_images WHERE goods_id = #{goodsId}")
+    int deleteImages(@Param("goodsId") Long goodsId);
+
+    /**
+     * 基于乐观锁版本号与可编辑状态更新商品主表，成功时将 {@code version} 自增 1。
+     */
+    @Update("""
+            UPDATE goods
+            SET category_id = #{req.categoryId},
+                type_id = #{req.typeId},
+                title = #{req.title},
+                description = #{req.description},
+                price = #{req.price},
+                condition_code = #{req.condition},
+                location = #{req.location},
+                version = version + 1,
+                updated_at = #{updatedAt}
+            WHERE id = #{id}
+              AND seller_id = #{sellerId}
+              AND version = #{req.version}
+              AND status IN ('ON_SALE', 'OFF_SHELF')
+              AND deleted_at IS NULL
+            """)
+    int updateWithVersion(@Param("id") Long id,
+                          @Param("sellerId") Long sellerId,
+                          @Param("req") GoodsUpdateRequestDTO req,
+                          @Param("updatedAt") LocalDateTime updatedAt);
 }

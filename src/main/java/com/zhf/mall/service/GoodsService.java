@@ -2,6 +2,7 @@ package com.zhf.mall.service;
 
 
 import com.zhf.mall.dto.command.GoodsCreateRequestDTO;
+import com.zhf.mall.dto.command.GoodsUpdateRequestDTO;
 import com.zhf.mall.dto.query.GoodsQueryDTO;
 import com.zhf.mall.dto.response.GoodsDetailDTO;
 import com.zhf.mall.dto.response.GoodsListItemDTO;
@@ -19,6 +20,16 @@ public interface GoodsService {
      * @return 新商品的完整详情
      */
     GoodsDetailDTO createGoods(GoodsCreateRequestDTO request, String username);
+
+    /**
+     * 编辑已发布的闲置商品，校验卖家归属、可编辑状态、乐观锁版本及图片归属后更新商品与图片关联。
+     *
+     * @param id       商品主键 ID
+     * @param request  商品编辑请求参数（含乐观锁版本号）
+     * @param username 当前登录卖家用户名
+     * @return 更新后的商品完整详情
+     */
+    GoodsDetailDTO updateGoods(Long id, GoodsUpdateRequestDTO request, String username);
 
     /**
      * 分页查询公开在售商品列表。

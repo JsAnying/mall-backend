@@ -1,5 +1,12 @@
 package com.zhf.mall.service.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.zhf.mall.dto.query.MyGoodsQueryDTO;
+import com.zhf.mall.dto.response.GoodsListItemDTO;
+import com.zhf.mall.dto.response.PageResponseDTO;
+import com.zhf.mall.entity.Goods;
+import com.zhf.mall.mapper.GoodsMapper;
+import com.zhf.mall.service.convert.GoodsConvert;
 import com.zhf.mall.service.ProfileService;
 import com.zhf.mall.dto.response.GoodsDetailDTO.SellerDetailDTO;
 import com.zhf.mall.service.convert.UserConvert;
@@ -28,7 +35,10 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * 用户资料、个人中心概览、头像上传读取及公开卖家资料业务实现类。
@@ -36,6 +46,7 @@ import java.util.UUID;
 @Service
 public class ProfileServiceImpl implements ProfileService {
     @Resource private UserMapper users;
+    @Resource private GoodsMapper goodsMapper;
     @Resource private UserAvatarMapper avatars;
     @Resource private UserPublicProfileMapper publicProfiles;
     @Resource private UserFollowMapper follows;
@@ -188,5 +199,64 @@ public class ProfileServiceImpl implements ProfileService {
                 .eq(User::getId, userId));
         if (seller == null) throw new BusinessException(ResultCode.USER_NOT_FOUND);
         return UserConvert.toSellerDetailDTO(seller);
+    }
+
+    /**
+     * 获取当前用户商品列表。
+     * @param name 当前用户
+     * @param query 查询参数
+     * @return 商品列表
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<GoodsListItemDTO> getMyGoods(String name, MyGoodsQueryDTO query) {
+        // 1. 根据登录用户名 name 查出当前用户，取其 ID 作为卖家 ID。
+        LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<User>()
+                .eq(User::getUsername, name);
+        User currentUser = users.selectOne(queryWrapper);
+        if (currentUser == null) throw new BusinessException(ResultCode.USER_NOT_FOUND);
+        long sellerId = currentUser.getId();
+        // 2. 构造基础条件：seller_id 等于当前用户 ID，且 deleted_at 为空。
+        LambdaQueryWrapper<Goods> baseQueryWrapper = new LambdaQueryWrapper<Goods>()
+                .eq(Goods::getSellerId, sellerId)
+                .isNull(Goods::getDeletedAt);
+        // 3. 按 scope 限定范围：all 保留所有状态，showcase 排除 OFF_SHELF。
+        if (query.getScope() != null) {
+            switch (query.getScope()) {
+                case "all":
+                    break;
+                case "showcase":
+                    baseQueryWrapper.ne(Goods::getStatus, "OFF_SHELF");
+                    break;
+                default:
+                    throw new BusinessException(ResultCode.BAD_REQUEST, "无效的 scope");
+            }
+        }
+        // 4. 如果传入 status，在以上条件上追加状态匹配，让列表和总数使用相同的筛选条件。
+        if (query.getStatus() != null) {
+            baseQueryWrapper.eq(Goods::getStatus, query.getStatus());
+        }
+        // 5. 按创建时间倒序、商品 ID 倒序排列，再用 page 和 size 查询当前页。
+        baseQueryWrapper.orderByDesc(Goods::getCreatedAt, Goods::getId);
+        Page<Goods> page = goodsMapper.selectPage(new Page<>(query.getPage(), query.getSize()), baseQueryWrapper);
+
+        // 6. 批量读取当前页商品的封面，结合卖家资料转为 GoodsListItemDTO；空页直接使用空列表。
+        List<Goods> goodsList = page.getRecords();
+        List<GoodsListItemDTO> records = List.of();
+        if (!goodsList.isEmpty()) {
+            List<Long> ids = goodsList.stream().map(Goods::getId).toList();
+            Map<Long, String> covers = goodsMapper.selectCovers(ids).stream()
+                    .collect(Collectors.toMap(GoodsMapper.CoverRow::goodsId, GoodsMapper.CoverRow::url));
+            records = goodsList.stream().map(goods -> {
+                String cover = covers.get(goods.getId());
+                if (cover == null) {
+                    throw new IllegalStateException("商品缺少封面，goodsId=" + goods.getId());
+                }
+                return GoodsConvert.toListItem(goods, currentUser, cover);
+            }).toList();
+        }
+
+        // 7. 用商品列表、当前页码、每页条数、匹配总数和总页数组装 PageResponseDTO。
+        return new PageResponseDTO<>(records, page.getCurrent(), page.getSize(), page.getTotal(), page.getPages());
     }
 }

@@ -1,13 +1,19 @@
 package com.zhf.mall.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.zhf.mall.dto.query.MyGoodsQueryDTO;
+import com.zhf.mall.dto.response.GoodsListItemDTO;
+import com.zhf.mall.dto.response.PageResponseDTO;
 import com.zhf.mall.dto.response.UserOverviewResponseDTO;
 import com.zhf.mall.dto.response.GoodsDetailDTO.SellerDetailDTO;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
+import java.util.List;
 
 /** 当前用户资料、概览和头像服务。 */
 public interface ProfileService {
+
+
 
 
     record Profile(String id, String username, String nickname, String avatarUrl) {}
@@ -31,4 +37,7 @@ public interface ProfileService {
 
     /** 获取卖家资料。 */
     SellerDetailDTO getSeller(String id);
+
+    /** 获取当前用户发布的商品列表。 */
+    PageResponseDTO<GoodsListItemDTO> getMyGoods(String name, MyGoodsQueryDTO query);
 }

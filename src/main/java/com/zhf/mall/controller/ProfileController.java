@@ -2,15 +2,21 @@ package com.zhf.mall.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.zhf.mall.common.Result;
+import com.zhf.mall.dto.query.MyGoodsQueryDTO;
+import com.zhf.mall.dto.response.GoodsListItemDTO;
+import com.zhf.mall.dto.response.PageResponseDTO;
 import com.zhf.mall.service.ProfileService;
 import com.zhf.mall.dto.response.UserOverviewResponseDTO;
 import com.zhf.mall.dto.response.GoodsDetailDTO.SellerDetailDTO;
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 /**
  * 用户资料与头像控制器，提供当前登录用户的资料读写、概览统计、头像上传读取及卖家公开资料查询。
@@ -89,5 +95,19 @@ public class ProfileController {
     @GetMapping("/users/{id}")
     public Result<SellerDetailDTO> get(@PathVariable String id) {
         return Result.success(profiles.getSeller(id));
+    }
+
+
+    /**
+     * 获取当前登录用户发布的商品列表。
+     *
+     * @param query 分页查询参数
+     * @param auth 当前登录用户认证信息
+     * @return 商品列表
+     */
+    @GetMapping("/users/me/goods")
+    public Result<PageResponseDTO<GoodsListItemDTO>> getMyGoods(@Valid @ModelAttribute MyGoodsQueryDTO query, Authentication auth) {
+        PageResponseDTO<GoodsListItemDTO> page = profiles.getMyGoods(auth.getName(), query);
+        return Result.success(page);
     }
 }
